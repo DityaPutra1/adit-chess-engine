@@ -1,12 +1,14 @@
 
-const CACHE = "adit-chess-shell-v3";
+const CACHE = "adit-chess-shell-v4";
 
 const FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
-  "./stockfish-worker.js"
+  "./stockfish-worker.js",
+  "./stockfish-19-lite-single.js",
+  "./stockfish-19-lite-single.wasm"
 ];
 
 self.addEventListener("install", event => {
