@@ -1,12 +1,12 @@
-const CACHE = "adit-chess-shell-v3";
+const CACHE = "adit-chess-v4";
 
 const FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon.svg",
-  "./stockfish-19-lite-single.js",
-  "./stockfish-19-lite-single.wasm"
+  "./stockfish-worker.js",
+  "./stockfish-19-lite-single.js"
 ];
 
 self.addEventListener("install", event => {
@@ -20,7 +20,7 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(key => key !== CACHE).map(key => caches.delete(key))
+        keys.filter(k => k !== CACHE).map(k => caches.delete(k))
       )
     )
   );
@@ -28,19 +28,14 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
-  const url = new URL(event.request.url);
+  if (event.request.method !== "GET") return;
 
-  if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     caches.match(event.request).then(cached =>
-      cached || fetch(event.request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then(cache => cache.put(event.request, copy));
-        }
-        return response;
-      })
+      cached || fetch(event.request)
     )
   );
 });
