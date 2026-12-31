@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Adit Chess Engine</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#1b2738;--muted:#9eacc0;--accent:#6ee7b7}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f7fb;font:15px system-ui,Arial,sans-serif}
+main{max-width:620px;margin:auto;padding:18px 14px 36px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{font-size:22px;margin:0} .tag{font-size:11px;color:var(--accent);border:1px solid #286b58;padding:5px 8px;border-radius:20px}
+.panel{background:var(--panel);border:1px solid #2a3a50;border-radius:16px;padding:14px;margin:12px 0}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden}
+.square{border:0;border-radius:0;display:grid;place-items:center;padding:0;aspect-ratio:1;font-size:clamp(25px,8vw,48px);line-height:1}
+.light{background:#e9d5b5}.dark{background:#9b7657}.selected{box-shadow:inset 0 0 0 4px #facc15}
+.whitepiece{color:#fffdf4;text-shadow:1px 2px 2px #252525,-.5px -.5px #252525}.blackpiece{color:#151515;text-shadow:0 1px 1px #eee}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+button,select,input{font:inherit;border-radius:10px;border:1px solid #3b4d65;padding:11px;background:#243449;color:#fff}
+button.primary{background:#087f5b;border-color:#087f5b;font-weight:700}button:disabled{opacity:.45}
+small,.muted{color:var(--muted)}.metric{font-size:25px;font-weight:750}.best{color:var(--accent);font-weight:700}
+input{width:100%;min-width:0}.status{min-height:24px;color:var(--muted);font-size:13px}
+.moves{max-height:110px;overflow:auto;line-height:1.8;word-break:break-word}
+footer{font-size:11px;color:var(--muted);line-height:1.5;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>♟ Adit Chess Engine</h1><small>Analisis & latihan catur di Android</small></div><span class="tag">STOCKFISH</span></header>
+<section class="panel">
+  <div class="row" style="justify-content:space-between;margin-bottom:10px"><b>Papan latihan</b><small id="turn">Putih jalan</small></div>
+  <div id="board" class="board" aria-label="Papan catur"></div>
+  <div class="row" style="margin-top:12px">
+    <button id="undo">↶ Mundur</button><button id="reset">Mulai ulang</button><button id="flip">Balik papan</button>
+  </div>
+  <div class="status" id="gameStatus">Pilih bidak, lalu pilih kotak tujuan.</div>
+</section>
+<section class="panel">
+  <div class="row"><div><small>Evaluasi posisi</small><div class="metric" id="eval">—</div></div><div><small>Kedalaman</small><div class="metric" id="depth">—</div></div></div>
+  <p class="best" id="best">Langkah terbaik: belum dianalisis</p>
+  <div class="row">
+    <button class="primary" id="analyze">Analisis posisi</button>
+    <button id="stop">Hentikan</button>
+  </div>
+  <p class="status" id="engineStatus">Mesin akan dimuat saat pertama kali dianalisis. Perlu koneksi internet.</p>
+</section>
+<section class="panel">
+  <b>Riwayat langkah</b>
+  <div class="moves" id="moves">Belum ada langkah.</div>
+</section>
+<section class="panel">
+  <b>Masukkan FEN</b>
+  <p class="muted" style="font-size:12px">Tempel FEN dari posisi latihan yang ingin dianalisis.</p>
+  <input id="fen" placeholder="FEN posisi catur">
+  <div class="row" style="margin-top:9px"><button id="loadFen">Muat posisi</button><button id="copyFen">Salin FEN</button></div>
+</section>
+<footer>Versi awal untuk latihan dan analisis posisi. Tidak terhubung atau membaca papan Chess.com secara otomatis. Gunakan analisis langsung hanya pada latihan atau permainan yang mengizinkannya. Stockfish.js berlisensi GPL-3.0; lihat dokumentasi paket untuk ketentuan distribusi.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{})); }
+</script>
+<script>
+(() => {
+ const glyph={w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}};
+ const game=new Chess(); let selected=null, flipped=false, worker=null, ready=false, searching=false, latestFen="";
+ const $=id=>document.getElementById(id);
+ function render(){
+  const board=$("board"); board.innerHTML="";
+  const files=flipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];
+  const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
+  ranks.forEach((rank,ri)=>files.forEach((file,fi)=>{
+   const sq=file+rank, piece=game.get(sq), b=document.createElement("button");
+   b.className="square "+((ri+fi)%2===0?"light":"dark")+(selected===sq?" selected":"");
+   b.innerHTML=piece?`<span class="${piece.color==="w"?"whitepiece":"blackpiece"}">${glyph[piece.color][piece.type]}</span>`:"";
+   b.setAttribute("aria-label",sq); b.onclick=()=>tap(sq); board.appendChild(b);
+  }));
+  $("turn").textContent=game.turn()==="w"?"Putih jalan":"Hitam jalan";
+  $("moves").textContent=game.history().length?game.history().join("  "):"Belum ada langkah.";
+  $("fen").value=game.fen();
+  $("gameStatus").textContent=game.is_checkmate()?"Skakmat.":game.is_stalemate()?"Remis: stalemate.":game.is_check()?"Skak!":"Pilih bidak, lalu pilih kotak tujuan.";
+ }
+ function tap(sq){
+  if(selected){
+   const move=game.move({from:selected,to:sq,promotion:"q"});
+   if(move){selected=null; render(); stopSearch(); return;}
+  }
+  const p=game.get(sq); selected=p&&p.color===game.turn()?sq:null; render();
+ }
+ function stopSearch(){if(worker&&searching){worker.postMessage("stop");searching=false;}}
+ function initEngine(){
+  if(worker)return;
+  $("engineStatus").textContent="Mengunduh mesin Stockfish Lite…";
+  try{
+   worker=new Worker("https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-lite-single.js");
+   worker.onmessage=e=>{
+    const line=String(e.data||"");
+    if(line==="uciok"){ready=true;worker.postMessage("isready");}
+    if(line==="readyok"){$("engineStatus").textContent="Stockfish siap."; if(searching) runSearch();}
+    const m=line.match(/\binfo depth (\d+).*?score (cp|mate) (-?\d+).*? pv ([a-h][1-8][a-h][1-8][qrbn]?)/);
+    if(m){$("depth").textContent=m[1];$("eval").textContent=m[2]==="mate"?(Number(m[3])>0?"M"+m[3]:"-M"+Math.abs(Number(m[3]))):(Number(m[3])/100).toFixed(2);$("best").textContent="Variasi utama: "+m[4];}
+    const best=line.match(/\bbestmove (\S+)/);
+    if(best){$("best").textContent="Langkah terbaik: "+best[1];searching=false;$("engineStatus").textContent="Analisis selesai.";}
+   };
+   worker.onerror=()=>{$("engineStatus").textContent="Mesin gagal dimuat. Periksa koneksi atau coba Chrome terbaru.";};
+   worker.postMessage("uci");
+  }catch(err){$("engineStatus").textContent="Browser tidak dapat menjalankan mesin: "+err.message;}
+ }
+ function runSearch(){
+  if(!worker||!ready)return;
+  latestFen=game.fen(); worker.postMessage("position fen "+latestFen); worker.postMessage("go depth 15");
+  $("engineStatus").textContent="Sedang menganalisis posisi…"; searching=true;
+ }
+ $("analyze").onclick=()=>{initEngine(); if(ready){stopSearch();runSearch();}else{searching=true;}};
+ $("stop").onclick=()=>{stopSearch();$("engineStatus").textContent="Analisis dihentikan.";};
+ $("undo").onclick=()=>{game.undo();selected=null;render();stopSearch();};
+ $("reset").onclick=()=>{game.reset();selected=null;render();stopSearch();$("eval").textContent="—";$("depth").textContent="—";$("best").textContent="Langkah terbaik: belum dianalisis";};
+ $("flip").onclick=()=>{flipped=!flipped;render();};
+ $("loadFen").onclick=()=>{const ok=game.load($("fen").value.trim());if(ok){selected=null;render();stopSearch();$("gameStatus").textContent="Posisi FEN berhasil dimuat.";}else $("gameStatus").textContent="FEN tidak valid.";};
+ $("copyFen").onclick=async()=>{try{await navigator.clipboard.writeText(game.fen());$("gameStatus").textContent="FEN disalin.";}catch(e){$("gameStatus").textContent=game.fen();}};
+ render();
+})();
+</script>
+</body>
+</html>
