@@ -444,8 +444,7 @@ if ("serviceWorker" in navigator) {
 
   $("engineStatus").textContent="Memuat Stockfish Lite…";
 
-  try{
-   worker=new Worker("./stockfish-worker.js");
+  try{worker=new Worker("./stockfish-19-lite-single.js");
 
    worker.onmessage=e=>{
     const line=String(e.data||"");
