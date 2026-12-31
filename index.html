@@ -97,7 +97,7 @@ if ("serviceWorker" in navigator) { window.addEventListener("load", () => naviga
   if(worker)return;
   $("engineStatus").textContent="Mengunduh mesin Stockfish Lite…";
   try{
-   worker=new Worker("./stockfish-worker.js");
+   worker=new Worker("./stockfish-19-lite-single.js");
    worker.onmessage=e=>{
     const line=String(e.data||"");
     if(line==="uciok"){ready=true;worker.postMessage("isready");}
