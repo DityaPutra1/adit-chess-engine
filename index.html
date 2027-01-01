@@ -120,7 +120,7 @@ footer{
 <header>
   <div>
     <h1>♟ Adit Chess Engine</h1>
-    <small>Gerakkan bidak untuk melihat rekomendasi otomatis.</small>
+    <small>Analisis otomatis setiap langkah.</small>
   </div>
   <span class="tag">STOCKFISH</span>
 </header>
@@ -177,7 +177,7 @@ footer{
 
   <b>Rekomendasi langkah Stockfish</b>
   <div id="recommendations" class="recommendations">
-    <small>Gerakkan bidak untuk melihat rekomendasi otomatis.</small>
+    <small>Menunggu langkah pertama...</small>
   </div>
 
   <div class="row" style="margin-top:12px">
@@ -185,7 +185,7 @@ footer{
   </div>
 
   <p class="status" id="engineStatus">
-    Mesin akan dimuat saat langkah pertama.
+    Memuat Stockfish Lite...
   </p>
 </section>
 
@@ -240,6 +240,7 @@ if ("serviceWorker" in navigator) {
   let searching=false;
   let searchPending=false;
   let manuallyStopped=false;
+  let searchVersion=0;
   let recommendations=[];
 
   const $=id=>document.getElementById(id);
@@ -248,10 +249,10 @@ if ("serviceWorker" in navigator) {
     recommendations=[];
     $("arrowLines").innerHTML="";
     $("recommendations").innerHTML=
-      '<small>Gerakkan bidak untuk melihat rekomendasi otomatis.</small>';
+      "<small>Menunggu hasil analisis...</small>";
     $("eval").textContent="—";
     $("depth").textContent="—";
-    $("best").textContent="Langkah terbaik: belum dianalisis";
+    $("best").textContent="Langkah terbaik: menghitung...";
   }
 
   function squarePoint(square){
@@ -365,6 +366,294 @@ if ("serviceWorker" in navigator) {
 
         button.className="square "+
           ((ri+fi)%2===0?"light":"dark")+
+          (selected===sq?" selected":"");
+
+        if(piece){
+          const span=document.createElement("span");
+          span.className=piece.color==="w"?"whitepiece":"blackpiece";
+          span.textContent=glyph[piece.color][piece.type];
+          button.appendChild(span);
+        }
+
+        if(fi===0){
+          const label=document.createElement("span");
+          label.className="coord rank";
+          label.textContent=rank;
+          button.appendChild(label);
+        }
+
+        if(ri===7){
+          const label=document.createElement("span");
+          label.className="coord file";
+          label.textContent=file;
+          button.appendChild(label);
+        }
+
+        button.setAttribute("aria-label",sq);
+        button.onclick=()=>tap(sq);
+        board.appendChild(button);
+      });
+    });
+
+    $("turn").textContent=
+      game.turn()==="w"?"Putih jalan":"Hitam jalan";
+
+    $("moves").textContent=
+      game.history().length
+        ?game.history().join("  ")
+        :"Belum ada langkah.";
+
+    $("fen").value=game.fen();
+
+    $("gameStatus").textContent=
+      game.is_checkmate()?"Skakmat.":
+      game.is_stalemate()?"Remis: stalemate.":
+      game.is_check()?"Skak!":
+      "Pilih bidak, lalu pilih kotak tujuan.";
+
+    drawArrows();
+  }
+
+  function initEngine(){
+    if(worker)return;
+
+    $("engineStatus").textContent="Memuat Stockfish Lite...";
+
+    try{
+      worker=new Worker("./stockfish-19-lite-single.js");
+
+      worker.onmessage=e=>{
+        const line=String(e.data||"");
+
+        if(line==="uciok"){
+          worker.postMessage("setoption name MultiPV value 3");
+          worker.postMessage("isready");
+        }
+
+        if(line==="readyok"){
+          ready=true;
+          $("engineStatus").textContent="Stockfish siap.";
+
+          if(searchPending&&!searching){
+            runSearch();
+          }
+        }
+
+        if(line.startsWith("info ") && searching && !searchPending){
+          const m=line.match(
+            /\bdepth (\d+).*?\bmultipv (\d+).*?\bscore (cp|mate) (-?\d+).*?\bpv\s+([a-h][1-8][a-h][1-8][qrbn]?)/
+          );
+
+          if(m){
+            const depth=Number(m[1]);
+            const index=Number(m[2])-1;
+            const type=m[3];
+            const value=Number(m[4]);
+            const move=m[5];
+
+            if(index>=0&&index<3){
+              let score;
+
+              if(type==="mate"){
+                score="M"+value;
+              }else{
+                score=(value>0?"+":"")+(value/100).toFixed(2);
+              }
+
+              const old=recommendations[index];
+
+              if(!old||depth>=old.depth){
+                recommendations[index]={
+                  move,score,depth
+                };
+              }
+
+              const main=recommendations[0];
+
+              if(main){
+                $("best").textContent="Langkah terbaik: "+
+                  main.move.slice(0,2)+" → "+main.move.slice(2,4);
+              }
+
+              $("depth").textContent=depth;
+              $("eval").textContent=score;
+              renderRecommendations();
+            }
+          }
+        }
+
+        const best=line.match(/\bbestmove (\S+)/);
+
+        if(best){
+          searching=false;
+
+          if(searchPending){
+            runSearch();
+          }else if(manuallyStopped){
+            manuallyStopped=false;
+            $("engineStatus").textContent="Analisis dihentikan.";
+          }else{
+            $("engineStatus").textContent="Analisis selesai.";
+          }
+        }
+      };
+
+      worker.onerror=()=>{
+        searching=false;
+        searchPending=false;
+        manuallyStopped=false;
+        $("engineStatus").textContent=
+          "Mesin gagal dimuat. Periksa koneksi atau coba Chrome terbaru.";
+      };
+
+      worker.postMessage("uci");
+
+    }catch(err){
+      $("engineStatus").textContent=
+        "Browser tidak dapat menjalankan mesin: "+err.message;
+    }
+  }
+
+  function runSearch(){
+    if(!worker||!ready||!searchPending||game.game_over())return;
+
+    searchPending=false;
+    manuallyStopped=false;
+
+    recommendations=[];
+    renderRecommendations();
+
+    const fen=game.fen();
+    searchVersion++;
+
+    worker.postMessage("position fen "+fen);
+
+    $("eval").textContent="Menganalisis...";
+    $("depth").textContent="—";
+    $("best").textContent="Menghitung rekomendasi...";
+    $("engineStatus").textContent=
+      "Stockfish sedang mencari 3 variasi terbaik...";
+
+    searching=true;
+    worker.postMessage("go depth 15");
+  }
+
+  function requestAnalysis(){
+    clearAnalysis();
+
+    if(game.game_over()){
+      stopSearch();
+      $("engineStatus").textContent="Permainan sudah selesai.";
+      return;
+    }
+
+    searchPending=true;
+    manuallyStopped=false;
+
+    initEngine();
+
+    if(!ready){
+      $("engineStatus").textContent="Memuat Stockfish Lite...";
+      return;
+    }
+
+    if(searching){
+      worker.postMessage("stop");
+      $("engineStatus").textContent="Memperbarui analisis posisi...";
+      return;
+    }
+
+    runSearch();
+  }
+
+  function stopSearch(){
+    searchPending=false;
+
+    if(worker&&searching){
+      manuallyStopped=true;
+      worker.postMessage("stop");
+    }else{
+      manuallyStopped=false;
+    }
+  }
+
+  function tap(sq){
+    if(selected){
+      const move=game.move({
+        from:selected,
+        to:sq,
+        promotion:"q"
+      });
+
+      if(move){
+        selected=null;
+        render();
+        requestAnalysis();
+        return;
+      }
+    }
+
+    const piece=game.get(sq);
+    selected=piece&&piece.color===game.turn()?sq:null;
+    render();
+  }
+
+  $("stop").onclick=()=>{
+    stopSearch();
+    $("engineStatus").textContent="Analisis dihentikan.";
+  };
+
+  $("undo").onclick=()=>{
+    if(game.undo()){
+      selected=null;
+      render();
+      requestAnalysis();
+    }
+  };
+
+  $("reset").onclick=()=>{
+    game.reset();
+    selected=null;
+    render();
+    requestAnalysis();
+  };
+
+  $("flip").onclick=()=>{
+    flipped=!flipped;
+    render();
+  };
+
+  $("loadFen").onclick=()=>{
+    const ok=game.load($("fen").value.trim());
+
+    if(ok){
+      selected=null;
+      render();
+      $("gameStatus").textContent="Posisi FEN berhasil dimuat.";
+      requestAnalysis();
+    }else{
+      $("gameStatus").textContent="FEN tidak valid.";
+    }
+  };
+
+  $("copyFen").onclick=async()=>{
+    try{
+      await navigator.clipboard.writeText(game.fen());
+      $("gameStatus").textContent="FEN disalin.";
+    }catch(e){
+      $("gameStatus").textContent=game.fen();
+    }
+  };
+
+  render();
+
+  // Muat mesin saat aplikasi dibuka.
+  initEngine();
+})();
+</script>
+</body>
+</html>
+  ((ri+fi)%2===0?"light":"dark")+
           (selected===sq?" selected":"");
 
         if(piece){
