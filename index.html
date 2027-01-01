@@ -108,6 +108,24 @@ h1{font-size:22px;margin:0}
  pointer-events:none;
  z-index:3
 }
+.promo{
+ position:absolute;
+ inset:0;
+ display:flex;
+ gap:8px;
+ justify-content:center;
+ align-items:center;
+ background:rgba(16,24,39,.75);
+ z-index:4
+}
+.promo[hidden]{display:none}
+.promo button{
+ width:22%;
+ aspect-ratio:1;
+ padding:0;
+ background:#9b7657;
+ font-size:clamp(32px,10vw,60px)
+}
 .recommendations{
  display:flex;
  flex-direction:column;
@@ -211,6 +229,8 @@ footer{
    </defs>
    <g id="arrowLines"></g>
   </svg>
+
+  <div id="promo" class="promo" hidden></div>
  </div>
 
  <div class="row" style="margin-top:12px">
@@ -227,7 +247,7 @@ footer{
 <section class="panel">
  <div class="row">
   <div>
-   <small>Evaluasi posisi</small>
+   <small>Evaluasi (+ Putih unggul)</small>
    <div class="metric" id="eval">—</div>
   </div>
   <div>
@@ -274,7 +294,7 @@ footer{
 
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="./chess.js"></script>
 
 <script>
 if("serviceWorker" in navigator){
@@ -293,7 +313,7 @@ if("serviceWorker" in navigator){
 const $=id=>document.getElementById(id);
 
 if(typeof Chess==="undefined"){
- $("engineStatus").textContent="Gagal memuat chess.js. Periksa koneksi internet.";
+ $("engineStatus").textContent="Gagal memuat chess.js. Pastikan file chess.js sudah diunggah.";
  return;
 }
 
@@ -314,6 +334,8 @@ let manuallyStopped=false;
 let recommendations=[];
 let engineTimer=null;
 let engineStarted=false;
+let discardInfo=false;
+let searchTurn="w";
 
 function setStatus(message){
  $("engineStatus").textContent=message;
@@ -326,6 +348,17 @@ function clearAnalysis(){
  $("eval").textContent="—";
  $("depth").textContent="—";
  $("best").textContent="Langkah terbaik: menghitung...";
+}
+
+function showGameOver(){
+ recommendations=[];
+ $("arrowLines").innerHTML="";
+ $("recommendations").innerHTML="<small>Tidak ada langkah untuk disarankan.</small>";
+ $("depth").textContent="—";
+ $("eval").textContent=
+  game.in_checkmate()?(game.turn()==="w"?"0-1":"1-0"):"½-½";
+ $("best").textContent="Permainan sudah selesai.";
+ setStatus("Permainan sudah selesai.");
 }
 
 function squarePoint(square){
@@ -380,6 +413,12 @@ function drawArrows(){
  });
 }
 
+function moveText(move){
+ const pieces={q:"Menteri",r:"Benteng",b:"Gajah",n:"Kuda"};
+ return move.slice(0,2)+" → "+move.slice(2,4)+
+  (move[4]?" (promosi "+pieces[move[4]]+")":"");
+}
+
 function renderRecommendations(){
  const box=$("recommendations");
  box.innerHTML="";
@@ -403,7 +442,7 @@ function renderRecommendations(){
 
   const move=document.createElement("span");
   move.className="rec-move";
-  move.textContent=rec.move.slice(0,2)+" → "+rec.move.slice(2,4);
+  move.textContent=moveText(rec.move);
 
   const score=document.createElement("span");
   score.className="rec-score";
@@ -477,10 +516,15 @@ function render(){
  $("fen").value=game.fen();
 
  $("gameStatus").textContent=
-  game.is_checkmate()?"Skakmat.":
-  game.is_stalemate()?"Remis: stalemate.":
-  game.is_check()?"Skak!":
+  game.in_checkmate()?"Skakmat. "+(game.turn()==="w"?"Hitam":"Putih")+" menang.":
+  game.in_stalemate()?"Remis: stalemate.":
+  game.insufficient_material()?"Remis: bidak tidak cukup untuk skakmat.":
+  game.in_threefold_repetition()?"Remis: posisi terulang tiga kali.":
+  game.in_draw()?"Remis: aturan 50 langkah.":
+  game.in_check()?"Skak!":
   "Pilih bidak, lalu pilih kotak tujuan.";
+
+ $("promo").hidden=true;
 
  drawArrows();
 }
@@ -497,6 +541,7 @@ function destroyEngine(){
  worker=null;
  ready=false;
  searching=false;
+ discardInfo=false;
  engineStarted=false;
 }
 
@@ -540,7 +585,7 @@ function initEngine(){
      return;
     }
 
-    if(line.startsWith("info ")&&searching&&!searchPending){
+    if(line.startsWith("info ")&&searching&&!discardInfo){
      handleInfo(line);
      return;
     }
@@ -550,6 +595,8 @@ function initEngine(){
 
      if(searchPending){
       runSearch();
+     }else if(game.game_over()){
+      setStatus("Permainan sudah selesai.");
      }else if(manuallyStopped){
       manuallyStopped=false;
       setStatus("Analisis dihentikan.");
@@ -561,12 +608,7 @@ function initEngine(){
   };
 
   worker.onerror=e=>{
-   clearTimeout(engineTimer);
-
-   searching=false;
-   searchPending=false;
-   ready=false;
-   engineStarted=false;
+   destroyEngine();
 
    setStatus(
     "Gagal menjalankan Stockfish: "+
@@ -584,10 +626,10 @@ function initEngine(){
    if(!ready){
     destroyEngine();
     setStatus(
-     "Stockfish tidak merespons dalam 20 detik. Tekan Muat ulang mesin."
+     "Stockfish tidak merespons dalam 60 detik. Tekan Muat ulang mesin."
     );
    }
-  },20000);
+  },60000);
 
   setStatus("Mengirim perintah awal ke Stockfish...");
   worker.postMessage("uci");
@@ -613,10 +655,16 @@ function handleInfo(line){
 
  if(index<0||index>=3)return;
 
+ // Stockfish memberi skor dari sisi yang jalan; ubah ke sisi Putih.
+ const white=searchTurn==="w"?value:-value;
+
  const score=
   type==="mate"
-   ?"M"+value
-   :(value>0?"+":"")+(value/100).toFixed(2);
+   ?(white<0?"-M":"M")+Math.abs(white)
+   :(white>0?"+":"")+(white/100).toFixed(2);
+
+ // Lewati skor sementara (batas atas/bawah).
+ if(/\b(lowerbound|upperbound)\b/.test(line))return;
 
  const old=recommendations[index];
 
@@ -631,13 +679,10 @@ function handleInfo(line){
  const main=recommendations[0];
 
  if(main){
-  $("best").textContent=
-   "Langkah terbaik: "+
-   main.move.slice(0,2)+" → "+main.move.slice(2,4);
+  $("best").textContent="Langkah terbaik: "+moveText(main.move);
+  $("depth").textContent=main.depth;
+  $("eval").textContent=main.score;
  }
-
- $("depth").textContent=depth;
- $("eval").textContent=score;
 
  renderRecommendations();
 }
@@ -647,12 +692,14 @@ function runSearch(){
 
  if(game.game_over()){
   searchPending=false;
-  setStatus("Permainan sudah selesai.");
+  showGameOver();
   return;
  }
 
  searchPending=false;
  manuallyStopped=false;
+ discardInfo=false;
+ searchTurn=game.turn();
 
  recommendations=[];
  renderRecommendations();
@@ -672,6 +719,9 @@ function runSearch(){
 function requestAnalysis(){
  clearAnalysis();
 
+ // Posisi berubah: abaikan sisa hasil dari pencarian lama.
+ if(searching)discardInfo=true;
+
  if(game.game_over()){
   searchPending=false;
 
@@ -679,7 +729,7 @@ function requestAnalysis(){
    worker.postMessage("stop");
   }
 
-  setStatus("Permainan sudah selesai.");
+  showGameOver();
   return;
  }
 
@@ -703,6 +753,10 @@ function requestAnalysis(){
 }
 
 function stopSearch(){
+ if(!recommendations.length&&!game.game_over()){
+  $("best").textContent="Langkah terbaik: dihentikan";
+ }
+
  searchPending=false;
 
  if(worker&&searching){
@@ -715,20 +769,51 @@ function stopSearch(){
  setStatus("Analisis dihentikan.");
 }
 
-function tap(sq){
- if(selected){
-  const move=game.move({
-   from:selected,
-   to:sq,
-   promotion:"q"
-  });
+function makeMove(from,to,promotion){
+ const move=game.move({from,to,promotion});
+ if(!move)return false;
 
-  if(move){
-   selected=null;
-   render();
-   requestAnalysis();
+ selected=null;
+ render();
+ requestAnalysis();
+ return true;
+}
+
+function askPromotion(from,to){
+ const color=game.turn();
+ const box=$("promo");
+ box.innerHTML="";
+
+ ["q","r","b","n"].forEach(type=>{
+  const button=document.createElement("button");
+  button.className=color==="w"?"whitepiece":"blackpiece";
+  button.textContent=glyph[color][type];
+  button.setAttribute("aria-label","Promosi "+type);
+  button.onclick=()=>makeMove(from,to,type);
+  box.appendChild(button);
+ });
+
+ box.hidden=false;
+}
+
+function tap(sq){
+ if(selected===sq){
+  selected=null;
+  render();
+  return;
+ }
+
+ if(selected){
+  const from=selected;
+  const promotes=game.moves({square:from,verbose:true})
+   .some(m=>m.to===sq&&m.flags.includes("p"));
+
+  if(promotes){
+   askPromotion(from,sq);
    return;
   }
+
+  if(makeMove(from,sq))return;
  }
 
  const piece=game.get(sq);
@@ -747,13 +832,8 @@ $("stop").onclick=()=>{
 
 $("retry").onclick=()=>{
  destroyEngine();
- clearAnalysis();
  setStatus("Mencoba memuat ulang Stockfish...");
- initEngine();
-
- if(searchPending&&!ready){
-  searchPending=true;
- }
+ requestAnalysis();
 };
 
 $("undo").onclick=()=>{
@@ -803,7 +883,7 @@ $("copyFen").onclick=async()=>{
 };
 
 render();
-initEngine();
+requestAnalysis();
 
 })();
 </script>
