@@ -7,99 +7,36 @@
 <meta name="theme-color" content="#101827">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Adit Chess Engine</title>
 
 <style>
-:root{
-  color-scheme:dark;
-  --bg:#101827;
-  --panel:#1b2738;
-  --muted:#9eacc0;
-  --accent:#6ee7b7;
-}
+:root{color-scheme:dark;--bg:#101827;--panel:#1b2738;--muted:#9eacc0;--accent:#6ee7b7}
 *{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:#f4f7fb;
-  font:15px system-ui,Arial,sans-serif
-}
+body{margin:0;background:var(--bg);color:#f4f7fb;font:15px system-ui,Arial,sans-serif}
 main{max-width:620px;margin:auto;padding:18px 14px 36px}
-header{
-  display:flex;justify-content:space-between;
-  align-items:center;margin-bottom:16px
-}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 h1{font-size:22px;margin:0}
-.tag{
-  font-size:11px;color:var(--accent);
-  border:1px solid #286b58;padding:5px 8px;border-radius:20px
-}
-.panel{
-  background:var(--panel);border:1px solid #2a3a50;
-  border-radius:16px;padding:14px;margin:12px 0
-}
-.board-wrap{
-  position:relative;width:100%;aspect-ratio:1;
-  border-radius:8px;overflow:hidden
-}
-.board{
-  position:absolute;inset:0;
-  display:grid;grid-template-columns:repeat(8,1fr);
-  grid-template-rows:repeat(8,1fr);
-  width:100%;height:100%
-}
-.square{
-  position:relative;border:0;border-radius:0;
-  display:grid;place-items:center;padding:0;
-  min-width:0;min-height:0;
-  font-size:clamp(25px,8vw,48px);line-height:1
-}
-.light{background:#e9d5b5}
-.dark{background:#9b7657}
+.tag{font-size:11px;color:var(--accent);border:1px solid #286b58;padding:5px 8px;border-radius:20px}
+.panel{background:var(--panel);border:1px solid #2a3a50;border-radius:16px;padding:14px;margin:12px 0}
+.board-wrap{position:relative;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden}
+.board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%}
+.square{position:relative;border:0;border-radius:0;display:grid;place-items:center;padding:0;min-width:0;min-height:0;font-size:clamp(25px,8vw,48px);line-height:1}
+.light{background:#e9d5b5}.dark{background:#9b7657}
 .selected{box-shadow:inset 0 0 0 4px #facc15;z-index:1}
-.whitepiece{
-  color:#fffdf4;
-  text-shadow:1px 2px 2px #252525,-.5px -.5px #252525
-}
+.whitepiece{color:#fffdf4;text-shadow:1px 2px 2px #252525,-.5px -.5px #252525}
 .blackpiece{color:#151515;text-shadow:0 1px 1px #eee}
-.coord{
-  position:absolute;font-size:10px;font-weight:800;
-  line-height:1;pointer-events:none;z-index:2
-}
-.coord.rank{top:3px;left:4px}
-.coord.file{bottom:3px;right:4px}
-.light .coord{color:#9b7657}
-.dark .coord{color:#f4dfc4}
-.arrows{
-  position:absolute;inset:0;width:100%;height:100%;
-  pointer-events:none;z-index:3
-}
-.recommendations{
-  display:flex;flex-direction:column;gap:8px;margin-top:12px
-}
-.recommendation{
-  display:flex;align-items:center;gap:10px;
-  padding:10px;border-radius:10px;background:#243449;
-  border:1px solid #35465d;font-size:14px
-}
-.rec-number{
-  width:25px;height:25px;border-radius:50%;
-  display:grid;place-items:center;font-weight:800;color:#101827
-}
-.rec-green{background:#22c55e}
-.rec-yellow{background:#facc15}
-.rec-red{background:#ef4444}
-.rec-move{font-weight:750;flex:1}
-.rec-score{font-size:12px;color:#cbd5e1}
+.coord{position:absolute;font-size:10px;font-weight:800;line-height:1;pointer-events:none;z-index:2}
+.coord.rank{top:3px;left:4px}.coord.file{bottom:3px;right:4px}
+.light .coord{color:#9b7657}.dark .coord{color:#f4dfc4}
+.arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.recommendations{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.recommendation{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:#243449;border:1px solid #35465d;font-size:14px}
+.rec-number{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#101827}
+.rec-green{background:#22c55e}.rec-yellow{background:#facc15}.rec-red{background:#ef4444}
+.rec-move{font-weight:750;flex:1}.rec-score{font-size:12px;color:#cbd5e1}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1}
-button,select,input{
-  font:inherit;border-radius:10px;border:1px solid #3b4d65;
-  padding:11px;background:#243449;color:#fff
-}
-button.primary{
-  background:#087f5b;border-color:#087f5b;font-weight:700
-}
+button,input{font:inherit;border-radius:10px;border:1px solid #3b4d65;padding:11px;background:#243449;color:#fff}
 button:disabled{opacity:.45}
 small,.muted{color:var(--muted)}
 .metric{font-size:25px;font-weight:750}
@@ -107,266 +44,444 @@ small,.muted{color:var(--muted)}
 input{width:100%;min-width:0}
 .status{min-height:24px;color:var(--muted);font-size:13px}
 .moves{max-height:110px;overflow:auto;line-height:1.8;word-break:break-word}
-footer{
-  font-size:11px;color:var(--muted);
-  line-height:1.5;margin-top:18px
-}
+footer{font-size:11px;color:var(--muted);line-height:1.5;margin-top:18px}
 </style>
 </head>
 
 <body>
 <main>
-
 <header>
-  <div>
-    <h1>♟ Adit Chess Engine</h1>
-    <small>Analisis otomatis setiap langkah.</small>
-  </div>
-  <span class="tag">STOCKFISH</span>
+<div>
+<h1>♟ Adit Chess Engine</h1>
+<small>Analisis otomatis setiap langkah.</small>
+</div>
+<span class="tag">STOCKFISH</span>
 </header>
 
 <section class="panel">
-  <div class="status" id="turn">Putih jalan</div>
-
-  <div class="board-wrap">
-    <div id="board" class="board" aria-label="Papan catur"></div>
-
-    <svg id="arrows" class="arrows" viewBox="0 0 800 800">
-      <defs>
-        <marker id="arrowGreen" markerWidth="7" markerHeight="7"
-          refX="5" refY="3" orient="auto">
-          <path d="M0,0 L6,3 L0,6 Z" fill="#22c55e"/>
-        </marker>
-        <marker id="arrowYellow" markerWidth="7" markerHeight="7"
-          refX="5" refY="3" orient="auto">
-          <path d="M0,0 L6,3 L0,6 Z" fill="#facc15"/>
-        </marker>
-        <marker id="arrowRed" markerWidth="7" markerHeight="7"
-          refX="5" refY="3" orient="auto">
-          <path d="M0,0 L6,3 L0,6 Z" fill="#ef4444"/>
-        </marker>
-      </defs>
-      <g id="arrowLines"></g>
-    </svg>
-  </div>
-
-  <div class="row" style="margin-top:12px">
-    <button id="undo">↶ Mundur</button>
-    <button id="reset">Mulai ulang</button>
-    <button id="flip">Balik papan</button>
-  </div>
-
-  <div class="status" id="gameStatus">
-    Pilih bidak, lalu pilih kotak tujuan.
-  </div>
+<div class="status" id="turn">Putih jalan</div>
+<div class="board-wrap">
+<div id="board" class="board"></div>
+<svg id="arrows" class="arrows" viewBox="0 0 800 800">
+<defs>
+<marker id="arrowGreen" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#22c55e"/></marker>
+<marker id="arrowYellow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#facc15"/></marker>
+<marker id="arrowRed" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#ef4444"/></marker>
+</defs>
+<g id="arrowLines"></g>
+</svg>
+</div>
+<div class="row" style="margin-top:12px">
+<button id="undo">↶ Mundur</button>
+<button id="reset">Mulai ulang</button>
+<button id="flip">Balik papan</button>
+</div>
+<div class="status" id="gameStatus">Pilih bidak, lalu pilih kotak tujuan.</div>
 </section>
 
 <section class="panel">
-  <div class="row">
-    <div>
-      <small>Evaluasi posisi</small>
-      <div class="metric" id="eval">—</div>
-    </div>
-    <div>
-      <small>Kedalaman</small>
-      <div class="metric" id="depth">—</div>
-    </div>
-  </div>
-
-  <p class="best" id="best">Langkah terbaik: belum dianalisis</p>
-
-  <b>Rekomendasi langkah Stockfish</b>
-  <div id="recommendations" class="recommendations">
-    <small>Menunggu langkah pertama...</small>
-  </div>
-
-  <div class="row" style="margin-top:12px">
-    <button id="stop">Hentikan analisis</button>
-  </div>
-
-  <p class="status" id="engineStatus">
-    Memuat Stockfish Lite...
-  </p>
+<div class="row">
+<div><small>Evaluasi posisi</small><div class="metric" id="eval">—</div></div>
+<div><small>Kedalaman</small><div class="metric" id="depth">—</div></div>
+</div>
+<p class="best" id="best">Langkah terbaik: belum dianalisis</p>
+<b>Rekomendasi langkah Stockfish</b>
+<div id="recommendations" class="recommendations"><small>Menunggu langkah pertama...</small></div>
+<div class="row" style="margin-top:12px">
+<button id="stop">Hentikan analisis</button>
+</div>
+<p class="status" id="engineStatus">Menyiapkan Stockfish...</p>
 </section>
 
 <section class="panel">
-  <b>Riwayat langkah</b>
-  <div class="moves" id="moves">Belum ada langkah.</div>
+<b>Riwayat langkah</b>
+<div class="moves" id="moves">Belum ada langkah.</div>
 </section>
 
 <section class="panel">
-  <b>Masukkan FEN</b>
-  <p class="muted" style="font-size:12px">
-    Tempel FEN dari posisi latihan yang ingin dianalisis.
-  </p>
-  <input id="fen" placeholder="FEN posisi catur">
-  <div class="row" style="margin-top:9px">
-    <button id="loadFen">Muat posisi</button>
-    <button id="copyFen">Salin FEN</button>
-  </div>
+<b>Masukkan FEN</b>
+<p class="muted" style="font-size:12px">Tempel FEN dari posisi latihan yang ingin dianalisis.</p>
+<input id="fen" placeholder="FEN posisi catur">
+<div class="row" style="margin-top:9px">
+<button id="loadFen">Muat posisi</button>
+<button id="copyFen">Salin FEN</button>
+</div>
 </section>
 
 <footer>
-  Versi analisis dan latihan catur. Tidak terhubung atau membaca papan
-  Chess.com secara otomatis. Gunakan analisis langsung hanya pada latihan
-  atau permainan yang mengizinkannya. Stockfish.js berlisensi GPL-3.0.
+Versi analisis dan latihan catur. Tidak terhubung atau membaca papan Chess.com secara otomatis. Gunakan analisis langsung hanya pada latihan atau permainan yang mengizinkannya. Stockfish.js berlisensi GPL-3.0.
 </footer>
-
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-
 <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(()=>{});
-  });
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+ });
 }
 </script>
 
 <script>
-(() => {
-  const glyph={
-    w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
-    b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
+(()=>{
+"use strict";
+
+const $=id=>document.getElementById(id);
+const glyph={
+ w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},
+ b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}
+};
+
+const game=new Chess();
+let selected=null;
+let flipped=false;
+let worker=null;
+let ready=false;
+let searching=false;
+let searchPending=false;
+let manuallyStopped=false;
+let recommendations=[];
+let engineTimer=null;
+
+function clearAnalysis(){
+ recommendations=[];
+ $("arrowLines").innerHTML="";
+ $("recommendations").innerHTML="<small>Menunggu hasil analisis...</small>";
+ $("eval").textContent="—";
+ $("depth").textContent="—";
+ $("best").textContent="Langkah terbaik: menghitung...";
+}
+
+function squarePoint(square){
+ const file=square.charCodeAt(0)-97;
+ const rank=Number(square[1]);
+ const col=flipped?7-file:file;
+ const row=flipped?rank-1:8-rank;
+ return{x:(col+.5)*100,y:(row+.5)*100};
+}
+
+function drawArrows(){
+ const group=$("arrowLines");
+ group.innerHTML="";
+ const colors=["#22c55e","#facc15","#ef4444"];
+ const markers=["arrowGreen","arrowYellow","arrowRed"];
+
+ recommendations.slice(0,3).forEach((rec,index)=>{
+  if(!rec.move||rec.move.length<4)return;
+  const a=squarePoint(rec.move.slice(0,2));
+  const b=squarePoint(rec.move.slice(2,4));
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const length=Math.sqrt(dx*dx+dy*dy)||1;
+  const offset=index===0?0:index===1?8:-8;
+  const ox=(-dy/length)*offset;
+  const oy=(dx/length)*offset;
+  const line=document.createElementNS("http://www.w3.org/2000/svg","line");
+  line.setAttribute("x1",a.x+ox);
+  line.setAttribute("y1",a.y+oy);
+  line.setAttribute("x2",b.x+ox);
+  line.setAttribute("y2",b.y+oy);
+  line.setAttribute("stroke",colors[index]);
+  line.setAttribute("stroke-width",index===0?11:9);
+  line.setAttribute("stroke-linecap","round");
+  line.setAttribute("marker-end","url(#"+markers[index]+")");
+  line.setAttribute("opacity","0.9");
+  group.appendChild(line);
+ });
+}
+
+function renderRecommendations(){
+ const box=$("recommendations");
+ box.innerHTML="";
+ if(!recommendations.length){
+  box.innerHTML="<small>Belum ada hasil rekomendasi.</small>";
+  drawArrows();
+  return;
+ }
+ const names=["Terbaik","Alternatif 2","Alternatif 3"];
+ const classes=["rec-green","rec-yellow","rec-red"];
+ recommendations.slice(0,3).forEach((rec,index)=>{
+  const item=document.createElement("div");
+  item.className="recommendation";
+  const number=document.createElement("span");
+  number.className="rec-number "+classes[index];
+  number.textContent=index+1;
+  const move=document.createElement("span");
+  move.className="rec-move";
+  move.textContent=rec.move.slice(0,2)+" → "+rec.move.slice(2,4);
+  const score=document.createElement("span");
+  score.className="rec-score";
+  score.textContent=rec.score+" · "+names[index];
+  item.append(number,move,score);
+  box.appendChild(item);
+ });
+ drawArrows();
+}
+
+function render(){
+ const board=$("board");
+ board.innerHTML="";
+ const files=flipped?["h","g","f","e","d","c","b","a"]:["a","b","c","d","e","f","g","h"];
+ const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
+
+ ranks.forEach((rank,ri)=>{
+  files.forEach((file,fi)=>{
+   const sq=file+rank;
+   const piece=game.get(sq);
+   const button=document.createElement("button");
+   button.className="square "+((ri+fi)%2===0?"light":"dark")+(selected===sq?" selected":"");
+   if(piece){
+    const span=document.createElement("span");
+    span.className=piece.color==="w"?"whitepiece":"blackpiece";
+    span.textContent=glyph[piece.color][piece.type];
+    button.appendChild(span);
+   }
+   if(fi===0){
+    const label=document.createElement("span");
+    label.className="coord rank";
+    label.textContent=rank;
+    button.appendChild(label);
+   }
+   if(ri===7){
+    const label=document.createElement("span");
+    label.className="coord file";
+    label.textContent=file;
+    button.appendChild(label);
+   }
+   button.setAttribute("aria-label",sq);
+   button.onclick=()=>tap(sq);
+   board.appendChild(button);
+  });
+ });
+
+ $("turn").textContent=game.turn()==="w"?"Putih jalan":"Hitam jalan";
+ $("moves").textContent=game.history().length?game.history().join("  "):"Belum ada langkah.";
+ $("fen").value=game.fen();
+ $("gameStatus").textContent=
+  game.is_checkmate()?"Skakmat.":
+  game.is_stalemate()?"Remis: stalemate.":
+  game.is_check()?"Skak!":"Pilih bidak, lalu pilih kotak tujuan.";
+ drawArrows();
+}
+
+function initEngine(){
+ if(worker)return;
+
+ $("engineStatus").textContent="Memuat Stockfish Lite...";
+
+ try{
+  worker=new Worker("./stockfish-19-lite-single.js");
+
+  worker.onmessage=e=>{
+   const line=String(e.data||"").trim();
+
+   if(line==="uciok"){
+    worker.postMessage("setoption name MultiPV value 3");
+    worker.postMessage("isready");
+   }
+
+   if(line==="readyok"){
+    ready=true;
+    clearTimeout(engineTimer);
+    $("engineStatus").textContent="Stockfish siap. Menunggu langkah...";
+    if(searchPending&&!searching)runSearch();
+   }
+
+   if(line.startsWith("info ")&&searching&&!searchPending){
+    const m=line.match(/\bdepth\s+(\d+)\b.*?\bmultipv\s+(\d+)\b.*?\bscore\s+(cp|mate)\s+(-?\d+)\b.*?\bpv\s+([a-h][1-8][a-h][1-8][qrbn]?)/);
+
+    if(m){
+     const depth=Number(m[1]);
+     const index=Number(m[2])-1;
+     const type=m[3];
+     const value=Number(m[4]);
+     const move=m[5];
+
+     if(index>=0&&index<3){
+      const score=type==="mate"?"M"+value:(value>0?"+":"")+(value/100).toFixed(2);
+      const old=recommendations[index];
+      if(!old||depth>=old.depth){
+       recommendations[index]={move,score,depth};
+      }
+      const main=recommendations[0];
+      if(main){
+       $("best").textContent="Langkah terbaik: "+main.move.slice(0,2)+" → "+main.move.slice(2,4);
+      }
+      $("depth").textContent=depth;
+      $("eval").textContent=score;
+      renderRecommendations();
+     }
+    }
+   }
+
+   if(line.startsWith("bestmove ")){
+    searching=false;
+    if(searchPending){
+     runSearch();
+    }else if(manuallyStopped){
+     manuallyStopped=false;
+     $("engineStatus").textContent="Analisis dihentikan.";
+    }else{
+     $("engineStatus").textContent="Analisis selesai.";
+    }
+   }
   };
 
-  const game=new Chess();
+  worker.onerror=e=>{
+   clearTimeout(engineTimer);
+   searching=false;
+   searchPending=false;
+   $("engineStatus").textContent="Gagal menjalankan Stockfish: "+(e.message||"Kesalahan Worker");
+  };
 
-  let selected=null;
-  let flipped=false;
-  let worker=null;
-  let ready=false;
-  let searching=false;
-  let searchPending=false;
-  let manuallyStopped=false;
-  let searchVersion=0;
-  let recommendations=[];
+  worker.onmessageerror=()=>{
+   $("engineStatus").textContent="Pesan dari Stockfish gagal dibaca.";
+  };
 
-  const $=id=>document.getElementById(id);
+  worker.postMessage("uci");
 
-  function clearAnalysis(){
-    recommendations=[];
-    $("arrowLines").innerHTML="";
-    $("recommendations").innerHTML=
-      "<small>Menunggu hasil analisis...</small>";
-    $("eval").textContent="—";
-    $("depth").textContent="—";
-    $("best").textContent="Langkah terbaik: menghitung...";
+  engineTimer=setTimeout(()=>{
+   if(!ready){
+    $("engineStatus").textContent="Stockfish tidak merespons. Muat ulang halaman dan periksa file mesin.";
+   }
+  },20000);
+
+ }catch(err){
+  $("engineStatus").textContent="Browser gagal menjalankan mesin: "+err.message;
+ }
+}
+
+function runSearch(){
+ if(!worker||!ready||!searchPending)return;
+
+ if(game.game_over()){
+  searchPending=false;
+  $("engineStatus").textContent="Permainan sudah selesai.";
+  return;
+ }
+
+ searchPending=false;
+ manuallyStopped=false;
+ recommendations=[];
+ renderRecommendations();
+
+ worker.postMessage("position fen "+game.fen());
+
+ $("eval").textContent="Menganalisis...";
+ $("depth").textContent="—";
+ $("best").textContent="Menghitung rekomendasi...";
+ $("engineStatus").textContent="Stockfish sedang mencari 3 variasi terbaik...";
+
+ searching=true;
+ worker.postMessage("go depth 15");
+}
+
+function requestAnalysis(){
+ clearAnalysis();
+
+ if(game.game_over()){
+  searchPending=false;
+  if(searching&&worker)worker.postMessage("stop");
+  $("engineStatus").textContent="Permainan sudah selesai.";
+  return;
+ }
+
+ searchPending=true;
+ manuallyStopped=false;
+ initEngine();
+
+ if(!ready){
+  $("engineStatus").textContent="Menunggu Stockfish siap...";
+  return;
+ }
+
+ if(searching){
+  worker.postMessage("stop");
+  $("engineStatus").textContent="Memperbarui analisis posisi...";
+  return;
+ }
+
+ runSearch();
+}
+
+function stopSearch(){
+ searchPending=false;
+ if(worker&&searching){
+  manuallyStopped=true;
+  worker.postMessage("stop");
+ }else{
+  manuallyStopped=false;
+ }
+}
+
+function tap(sq){
+ if(selected){
+  const move=game.move({from:selected,to:sq,promotion:"q"});
+  if(move){
+   selected=null;
+   render();
+   requestAnalysis();
+   return;
   }
+ }
+ const piece=game.get(sq);
+ selected=piece&&piece.color===game.turn()?sq:null;
+ render();
+}
 
-  function squarePoint(square){
-    const file=square.charCodeAt(0)-97;
-    const rank=Number(square[1]);
+$("stop").onclick=()=>{
+ stopSearch();
+ $("engineStatus").textContent="Analisis dihentikan.";
+};
 
-    const col=flipped?7-file:file;
-    const row=flipped?rank-1:8-rank;
+$("undo").onclick=()=>{
+ if(game.undo()){
+  selected=null;
+  render();
+  requestAnalysis();
+ }
+};
 
-    return {
-      x:(col+0.5)*100,
-      y:(row+0.5)*100
-    };
-  }
+$("reset").onclick=()=>{
+ game.reset();
+ selected=null;
+ render();
+ requestAnalysis();
+};
 
-  function drawArrows(){
-    const group=$("arrowLines");
-    group.innerHTML="";
+$("flip").onclick=()=>{
+ flipped=!flipped;
+ render();
+};
 
-    const colors=["#22c55e","#facc15","#ef4444"];
-    const markers=["arrowGreen","arrowYellow","arrowRed"];
+$("loadFen").onclick=()=>{
+ const ok=game.load($("fen").value.trim());
+ if(ok){
+  selected=null;
+  render();
+  $("gameStatus").textContent="Posisi FEN berhasil dimuat.";
+  requestAnalysis();
+ }else{
+  $("gameStatus").textContent="FEN tidak valid.";
+ }
+};
 
-    recommendations.slice(0,3).forEach((rec,index)=>{
-      if(!rec.move||rec.move.length<4)return;
+$("copyFen").onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(game.fen());
+  $("gameStatus").textContent="FEN disalin.";
+ }catch(e){
+  $("gameStatus").textContent=game.fen();
+ }
+};
 
-      const from=rec.move.slice(0,2);
-      const to=rec.move.slice(2,4);
+render();
+initEngine();
 
-      const a=squarePoint(from);
-      const b=squarePoint(to);
-
-      const dx=b.x-a.x;
-      const dy=b.y-a.y;
-      const length=Math.sqrt(dx*dx+dy*dy)||1;
-
-      const offset=index===0?0:index===1?8:-8;
-      const ox=(-dy/length)*offset;
-      const oy=(dx/length)*offset;
-
-      const line=document.createElementNS(
-        "http://www.w3.org/2000/svg","line"
-      );
-
-      line.setAttribute("x1",a.x+ox);
-      line.setAttribute("y1",a.y+oy);
-      line.setAttribute("x2",b.x+ox);
-      line.setAttribute("y2",b.y+oy);
-      line.setAttribute("stroke",colors[index]);
-      line.setAttribute("stroke-width",index===0?11:9);
-      line.setAttribute("stroke-linecap","round");
-      line.setAttribute("marker-end","url(#"+markers[index]+")");
-      line.setAttribute("opacity","0.9");
-
-      group.appendChild(line);
-    });
-  }
-
-  function renderRecommendations(){
-    const box=$("recommendations");
-    box.innerHTML="";
-
-    if(!recommendations.length){
-      box.innerHTML="<small>Belum ada hasil rekomendasi.</small>";
-      drawArrows();
-      return;
-    }
-
-    const names=["Terbaik","Alternatif 2","Alternatif 3"];
-    const classes=["rec-green","rec-yellow","rec-red"];
-
-    recommendations.slice(0,3).forEach((rec,index)=>{
-      const item=document.createElement("div");
-      item.className="recommendation";
-
-      const number=document.createElement("span");
-      number.className="rec-number "+classes[index];
-      number.textContent=index+1;
-
-      const move=document.createElement("span");
-      move.className="rec-move";
-      move.textContent=rec.move.slice(0,2)+" → "+rec.move.slice(2,4);
-
-      const score=document.createElement("span");
-      score.className="rec-score";
-      score.textContent=rec.score+" · "+names[index];
-
-      item.append(number,move,score);
-      box.appendChild(item);
-    });
-
-    drawArrows();
-  }
-
-  function render(){
-    const board=$("board");
-    board.innerHTML="";
-
-    const files=flipped
-      ?["h","g","f","e","d","c","b","a"]
-      :["a","b","c","d","e","f","g","h"];
-
-    const ranks=flipped
-      ?[1,2,3,4,5,6,7,8]
-      :[8,7,6,5,4,3,2,1];
-
-    ranks.forEach((rank,ri)=>{
-      files.forEach((file,fi)=>{
-        const sq=file+rank;
-        const piece=game.get(sq);
-        const button=document.createElement("button");
-
-        button.className="square "+
-          ((ri+fi)%2===0?"light":"dark")+
-          (selected===sq?" selected":"");
+})();
+</script>
+</body>
+</html>
+" selected":"");
 
         if(piece){
           const span=document.createElement("span");
