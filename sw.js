@@ -1,5 +1,5 @@
 
-const CACHE = "adit-chess-shell-v4";
+const CACHE = "adit-chess-shell-v5";
 
 const FILES = [
   "./",
